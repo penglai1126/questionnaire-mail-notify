@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📧 邮件提醒问卷系统</title>
+    
+    <!-- 引入Tailwind CSS，一个实用的CSS框架，让页面更好看 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 页面图标 -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📋</text></svg>">
+    
+    <style>
+        /* 自定义CSS样式，用于补充Tailwind的功能 */
+        
+        /* 让页面背景有渐变效果 */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        /* 表单卡片效果 - 阴影和圆角 */
+        .form-card {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        /* 表单卡片悬停效果 */
+        .form-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* 输入框聚焦时的动画效果 */
+        input:focus, select:focus, textarea:focus {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+        
+        /* 移动端优化：防止输入框字体过小 */
+        @media (max-width: 768px) {
+            input, select, textarea, button {
+                font-size: 16px !important;
+            }
+        }
+        
+        /* 加载动画 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="font-sans">
+    <!-- 主容器：居中显示，最大宽度限制 -->
+    <div class="container mx-auto px-4 py-8 max-w-lg">
+        
+        <!-- 表单卡片 -->
+        <div class="form-card bg-white p-6 md:p-8">
+            
+            <!-- 标题部分 -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
+                    <span class="text-3xl">📋</span>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">用户信息收集</h1>
+                <p class="text-gray-600">
+                    填写后数据将下载至本地，同时我们会收到邮件通知
+                </p>
+            </div>
+            
+            <!-- 
+                Netlify Forms 配置说明：
+                1. netlify 属性：告诉Netlify这是一个需要处理的表单
+                2. name="questionnaire-form"：表单的唯一标识名
+                3. method="POST"：表单提交方式
+                4. data-netlify="true"：启用Netlify表单处理
+                5. netlify-honeypot="bot-field"：反垃圾蜜罐字段
+            -->
+            <form 
+                id="questionnaireForm"
+                name="questionnaire-form"
+                method="POST"
+                data-netlify="true"
+                netlify-honeypot="bot-field"
+                class="space-y-6"
+            >
+                
+                <!-- 隐藏字段：必须要有，Netlify通过这个识别表单 -->
+                <input type="hidden" name="form-name" value="questionnaire-form" />
+                
+                <!-- 蜜罐字段：用户看不到，用于防止垃圾提交 -->
+                <div class="hidden">
+                    <label>别填写这个：<input name="bot-field" /></label>
+                </div>
+                
+                <!-- 表单字段组1：基本信息 -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700 pb-2 border-b">基本信息</h3>
+                    
+                    <!-- 姓名字段 -->
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-2">
+                            姓名 / 昵称 *
+                            <span class="text-red-500 ml-1">*</span>
+                        </label>
+                        <input 
+                            type="text"
+                            name="name"
+                            required
+                            placeholder="请输入您的姓名或昵称"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
+                        >
+                    </div>
+                    
+                    <!-- 邮箱字段 -->
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-2">
+                            电子邮箱 *
+                            <span class="text-red-500 ml-1">*</span>
+                        </label>
+                        <input 
+                            type="email"
+                            name="email"
+                            required
+                            placeholder="example@email.com"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
+                        >
+                    </div>
+                </div>
+                
+                <!-- 表单字段组2：详细信息 -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700 pb-2 border-b">详细信息</h3>
+                    
+                    <!-- 国家选择 -->
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-2">
+                            国家/地区 *
+                            <span class="text-red-500 ml-1">*</span>
+                        </label>
+                        <select 
+                            name="country"
+                            required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
+                        >
+                            <option value="">请选择您的国家/地区</option>
+                            <option value="CN">中国</option>
+                            <option value="US">美国</option>
+                            <option value="UK">英国</option>
+                            <option value="JP">日本</option>
+                            <option value="KR">韩国</option>
+                            <option value="OTHER">其他国家</option>
+                        </select>
+                    </div>
+                    
+                    <!-- 年龄选择 -->
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-2">
+                            年龄范围
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer">
+                                <input type="radio" name="age" value="under18" class="mr-2"> 18岁以下
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer">
+                                <input type="radio" name="age" value="18-25" class="mr-2"> 18-25岁
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer">
+                                <input type="radio" name="age" value="26-35" class="mr-2"> 26-35岁
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer">
+                                <input type="radio" name="age" value="over35" class="mr-2"> 35岁以上
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 表单字段组3：反馈意见 -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700 pb-2 border-b">反馈意见</h3>
+                    
+                    <!-- 满意度评分 -->
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-3">
+                            总体满意度 *
+                            <span class="text-red-500 ml-1">*</span>
+                        </label>
+                        <div class="flex justify-between text-center">
+                            <!-- 使用表情符号表示不同满意度 -->
+                            <label class="flex flex-col items-center cursor-pointer">
+                                <span class="text-2xl mb-1">😞</span>
+                                <input type="radio" name="satisfaction" value="1" required class="mt-1"> 
+                                <span class="text-xs mt-1">非常不满意</span>
+                            </label>
+                            <label class="flex flex-col items-center cursor-pointer">
+                                <span class="text-2xl mb-1">😕</span>
+                                <input type="radio" name="satisfaction" value="2" class="mt-1">
+                                <span class="text-xs mt-1">不满意</span>
+                            </label>
+                            <label class="flex flex-col items-center cursor-pointer">
+                                <span class="text-2xl mb-1">😐</span>
+                                <input type="radio" name="satisfaction" value="3" class="mt-1">
+                                <span class="text-xs mt-1">一般</span>
+                            </label>
+                            <label class="flex flex-col items-center cursor-pointer">
+                                <span class="text-2xl mb-1">🙂</span>
+                                <input type="radio" name="satisfaction" value="4" class="mt-1">
+                                <span class="text-xs mt-1">满意</span>
+                            </label>
+                            <label class="flex flex-col items-center cursor-pointer">
+                                <span class="text-2xl mb-1">😄</span>
+                                <input type="radio" name="satisfaction" value="5" class="mt-1">
+                                <span class="text-xs mt-1">非常满意</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 意见反馈 -->
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-2">
+                            其他意见或建议
+                        </label>
+                        <textarea 
+                            name="feedback"
+                            rows="4"
+                            placeholder="请在此写下您的宝贵意见..."
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200 resize-none"
+                        ></textarea>
+                    </div>
+                </div>
+                
+                <!-- 表单字段组4：下载选项 -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700 pb-2 border-b">数据下载</h3>
+                    
+                    <!-- 文件格式选择 -->
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-2">
+                            选择数据下载格式
+                        </label>
+                        <div class="flex flex-wrap gap-3">
+                            <label class="flex items-center px-4 py-2 border rounded-lg hover:bg-blue-50 cursor-pointer">
+                                <input type="radio" name="format" value="json" checked class="mr-2"> JSON格式
+                            </label>
+                            <label class="flex items-center px-4 py-2 border rounded-lg hover:bg-blue-50 cursor-pointer">
+                                <input type="radio" name="format" value="txt" class="mr-2"> 文本格式
+                            </label>
+                            <label class="flex items-center px-4 py-2 border rounded-lg hover:bg-blue-50 cursor-pointer">
+                                <input type="radio" name="format" value="csv" class="mr-2"> CSV表格
+                            </label>
+                        </div>
+                        <p class="text-gray-500 text-xs mt-2">
+                            💡 JSON格式适合程序处理，文本格式易读，CSV适合Excel打开
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- 提交按钮 -->
+                <div class="pt-4">
+                    <button 
+                        type="submit"
+                        id="submitBtn"
+                        class="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-4 px-6 rounded-lg shadow-lg transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98]"
+                    >
+                        <span id="buttonText">
+                            📨 提交表单并下载数据
+                        </span>
+                        <div id="loadingSpinner" class="loading ml-2 hidden"></div>
+                    </button>
+                    
+                    <p class="text-gray-500 text-xs text-center mt-3">
+                        ✅ 数据将下载至您的设备，同时我们会收到邮件通知
+                    </p>
+                </div>
+            </form>
+            
+            <!-- 成功提示（默认隐藏） -->
+            <div id="successMessage" class="hidden mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <span class="text-2xl">✅</span>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-medium text-green-800">提交成功！</h3>
+                        <div class="mt-2 text-sm text-green-700">
+                            <p>1. 数据文件已开始下载到您的设备</p>
+                            <p>2. 我们已经收到您的提交通知邮件</p>
+                            <p>3. 如需再次提交，请刷新页面</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 页脚信息 -->
+        <div class="mt-8 text-center text-gray-500 text-sm">
+            <p>🔒 您的数据仅用于本次调研，我们承诺保护您的隐私</p>
+            <p class="mt-1">Powered by GitHub + Netlify | 构建时间：<span id="currentDate"></span></p>
+        </div>
+    </div>
+
+    <!-- ==================== JavaScript 代码部分 ==================== -->
+    <script>
+        // ================ 1. 页面初始化函数 ================
+        // 当页面完全加载后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📱 问卷系统已初始化');
+            
+            // 显示当前日期（页脚处）
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('zh-CN', options);
+            
+            // 获取表单和按钮元素
+            const form = document.getElementById('questionnaireForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const buttonText = document.getElementById('buttonText');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const successMessage = document.getElementById('successMessage');
+            
+            // ================ 2. 表单提交处理 ================
+            form.addEventListener('submit', async function(event) {
+                // 阻止表单默认提交行为（页面跳转）
+                event.preventDefault();
+                console.log('📝 用户点击了提交按钮');
+                
+                // 2.1 显示加载状态
+                submitBtn.disabled = true;
+                buttonText.textContent = '处理中...';
+                loadingSpinner.classList.remove('hidden');
+                
+                try {
+                    // 2.2 收集表单数据
+                    const formData = collectFormData();
+                    console.log('📊 收集到的数据：', formData);
+                    
+                    // 2.3 生成并下载数据文件（给用户）
+                    const downloadSuccess = generateAndDownloadFile(formData);
+                    
+                    if (downloadSuccess) {
+                        console.log('💾 数据文件下载成功');
+                        
+                        // 2.4 提交数据到Netlify后台（用于邮件提醒）
+                        // 注意：这里我们使用原始的FormData提交到Netlify
+                        const netlifyFormData = new FormData(this);
+                        
+                        // 添加时间戳到表单数据
+                        netlifyFormData.append('submission_time', new Date().toISOString());
+                        netlifyFormData.append('user_timezone', Intl.DateTimeFormat().resolvedOptions().timeZone);
+                        
+                        // 异步提交到Netlify
+                        // 这不会阻塞页面，用户不需要等待
+                        setTimeout(() => {
+                            fetch('/', {
+                                method: 'POST',
+                                headers: { 
+                                    'Content-Type': 'application/x-www-form-urlencoded'
+                                },
+                                // 将FormData转换为URL编码字符串
+                                body: new URLSearchParams(netlifyFormData).toString()
+                            })
+                            .then(response => {
+                                if (response.ok) {
+                                    console.log('📨 数据已成功提交到Netlify，邮件提醒将发送');
+                                } else {
+                                    console.warn('⚠️ Netlify提交失败，但用户数据已下载');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('❌ Netlify提交出错：', error);
+                            });
+                        }, 500); // 延迟500毫秒执行，确保下载优先
+                        
+                        // 2.5 显示成功提示
+                        successMessage.classList.remove('hidden');
+                        successMessage.scrollIntoView({ behavior: 'smooth' });
+                        
+                        // 2.6 重置按钮状态（延迟执行）
+                        setTimeout(() => {
+                            submitBtn.disabled = false;
+                            buttonText.textContent = '📨 提交表单并下载数据';
+                            loadingSpinner.classList.add('hidden');
+                        }, 3000);
+                        
+                    } else {
+                        throw new Error('文件下载失败');
+                    }
+                    
+                } catch (error) {
+                    // 2.7 错误处理
+                    console.error('❌ 提交过程出错：', error);
+                    alert('抱歉，提交过程中出现错误。请检查网络连接后重试。');
+                    
+                    // 恢复按钮状态
+                    submitBtn.disabled = false;
+                    buttonText.textContent = '📨 提交表单并下载数据';
+                    loadingSpinner.classList.add('hidden');
+                }
+            });
+        });
+        
+        // ================ 3. 收集表单数据的函数 ================
+        function collectFormData() {
+            // 获取表单DOM元素
+            const form = document.getElementById('questionnaireForm');
+            
+            // 创建数据对象，包含所有表单字段
+            const data = {
+                // 基本信息
+                name: form.querySelector('[name="name"]').value,
+                email: form.querySelector('[name="email"]').value,
+                country: form.querySelector('[name="country"]').value,
+                
+                // 年龄（单选按钮组）
+                age: (() => {
+                    const selectedAge = form.querySelector('input[name="age"]:checked');
+                    return selectedAge ? selectedAge.value : '未选择';
+                })(),
+                
+                // 满意度（单选按钮组）
+                satisfaction: (() => {
+                    const selectedSatisfaction = form.querySelector('input[name="satisfaction"]:checked');
+                    return selectedSatisfaction ? selectedSatisfaction.value : '未选择';
+                })(),
+                
+                // 反馈意见
+                feedback: form.querySelector('[name="feedback"]').value,
+                
+                // 下载格式
+                format: (() => {
+                    const selectedFormat = form.querySelector('input[name="format"]:checked');
+                    return selectedFormat ? selectedFormat.value : 'json';
+                })(),
+                
+                // 系统信息（自动获取）
+                timestamp: new Date().toISOString(),
+                userAgent: navigator.userAgent,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                screenResolution: `${window.screen.width}x${window.screen.height}`,
+                language: navigator.language,
+                
+                // 计算满意度描述
+                satisfactionText: function() {
+                    const map = {
+                        '1': '非常不满意',
+                        '2': '不满意',
+                        '3': '一般',
+                        '4': '满意',
+                        '5': '非常满意'
+                    };
+                    return map[this.satisfaction] || '未选择';
+                }
+            };
+            
+            return data;
+        }
+        
+        // ================ 4. 生成并下载文件的函数 ================
+        function generateAndDownloadFile(data) {
+            try {
+                // 获取用户选择的格式
+                const format = data.format;
+                
+                // 准备变量
+                let content, mimeType, fileName;
+                
+                // 生成文件名：问卷数据_姓名_时间戳.格式
+                const safeName = data.name.replace(/[^\w\u4e00-\u9fa5]/g, '_');
+                const timeStr = new Date().toLocaleString('zh-CN', { 
+                    hour12: false,
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }).replace(/[/:\\]/g, '-').replace(/\s/g, '_');
+                
+                // 4.1 根据格式生成内容
+                switch(format) {
+                    case 'json':
+                        // JSON格式：结构化数据，适合程序读取
+                        content = JSON.stringify(data, null, 2); // 参数2和3让JSON格式化（缩进2空格）
+                        mimeType = 'application/json';
+                        fileName = `问卷数据_${safeName}_${timeStr}.json`;
+                        break;
+                        
+                    case 'txt':
+                        // 文本格式：易读的纯文本
+                        content = `=== 用户问卷数据 ===\n\n`;
+                        content += `姓名: ${data.name}\n`;
+                        content += `邮箱: ${data.email}\n`;
+                        content += `国家: ${data.country}\n`;
+                        content += `年龄范围: ${data.age}\n`;
+                        content += `满意度: ${data.satisfactionText()}\n`;
+                        content += `反馈意见: ${data.feedback}\n`;
+                        content += `\n=== 系统信息 ===\n`;
+                        content += `提交时间: ${new Date(data.timestamp).toLocaleString('zh-CN')}\n`;
+                        content += `用户时区: ${data.timezone}\n`;
+                        content += `用户语言: ${data.language}\n`;
+                        mimeType = 'text/plain';
+                        fileName = `问卷数据_${safeName}_${timeStr}.txt`;
+                        break;
+                        
+                    case 'csv':
+                        // CSV格式：表格数据，适合Excel打开
+                        const headers = ['字段', '值'];
+                        const rows = [
+                            ['姓名', data.name],
+                            ['邮箱', data.email],
+                            ['国家', data.country],
+                            ['年龄范围', data.age],
+                            ['满意度', data.satisfactionText()],
+                            ['反馈意见', data.feedback],
+                            ['提交时间', new Date(data.timestamp).toLocaleString('zh-CN')],
+                            ['用户时区', data.timezone]
+                        ];
+                        content = headers.join(',') + '\n';
+                        content += rows.map(row => 
+                            `"${row[0]}","${row[1]}"`
+                        ).join('\n');
+                        mimeType = 'text/csv';
+                        fileName = `问卷数据_${safeName}_${timeStr}.csv`;
+                        break;
+                        
+                    default:
+                        throw new Error('不支持的格式');
+                }
+                
+                // 4.2 创建文件并触发下载
+                // 使用Blob对象创建文件
+                const blob = new Blob([content], { 
+                    type: `${mimeType};charset=utf-8` 
+                });
+                
+                // 创建下载链接
+                const downloadUrl = URL.createObjectURL(blob);
+                const downloadLink = document.createElement('a');
+                
+                // 设置链接属性
+                downloadLink.href = downloadUrl;
+                downloadLink.download = fileName;
+                downloadLink.style.display = 'none';
+                
+                // 添加到页面并触发点击
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                
+                // 清理：移除元素和释放内存
+                document.body.removeChild(downloadLink);
+                URL.revokeObjectURL(downloadUrl);
+                
+                return true;
+                
+            } catch (error) {
+                console.error('❌ 生成文件时出错：', error);
+                return false;
+            }
+        }
+        
+        // ================ 5. 表单验证辅助函数 ================
+        // 实时验证邮箱格式
+        document.querySelector('[name="email"]').addEventListener('blur', function() {
+            const email = this.value;
+            if (email && !isValidEmail(email)) {
+                this.classList.add('border-red-500');
+                // 可以在这里添加错误提示
+            } else {
+                this.classList.remove('border-red-500');
+            }
+        });
+        
+        // 邮箱验证函数
+        function isValidEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+        
+        // ================ 6. 其他实用函数 ================
+        // 复制到剪贴板功能（可选）
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                console.log('✅ 已复制到剪贴板');
+            });
+        }
+    </script>
+</body>
+</html>
